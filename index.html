@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://hdvxbqublximmgbmmybl.supabase.co; base-uri 'none'; form-action 'none'">
 <title>Закрытая тестовая витрина</title>
 <style>
 body { background:#171513; color:#f8eee5; font:16px system-ui,sans-serif; margin:0 }
@@ -16,7 +17,7 @@ h2 { font-size:1.15rem }
 </style>
 <main>
 <h1>Закрытая тестовая витрина</h1>
-<form><label>Код доступа <input name="access" type="password" maxlength="64" required></label>
+<form><label>Код доступа <input id="access" type="password" maxlength="64" autocomplete="off" required></label>
 <button>Войти</button></form>
 <p role="status" aria-live="polite"></p>
 <section aria-label="Готовые результаты"></section>
@@ -38,7 +39,7 @@ async function request(action, slug) {
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
-  access = form.elements.access.value;
+  access = form.querySelector("#access").value;
   const submit = form.querySelector("button");
   submit.disabled = true;
   try {
@@ -86,4 +87,3 @@ form.addEventListener("submit", async event => {
 });
 </script>
 </html>
-
