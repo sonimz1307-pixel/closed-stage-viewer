@@ -23,16 +23,16 @@ h2 { font-size:1.15rem }
 <section aria-label="Готовые результаты"></section>
 </main>
 <script type="module">
-const endpoint = "https://hdvxbqublximmgbmmybl.supabase.co/functions/v1/workshop-pages-closed";
+const endpoint = "https://hdvxbqublximmgbmmybl.supabase.co/functions/v1/workshop-pages-buyers-qa";
 const form = document.querySelector("form");
 const status = document.querySelector("[role=status]");
 const catalog = document.querySelector("section");
 let access = "";
 
-async function request(action, slug) {
+async function request(action, slug, run) {
   const response = await fetch(endpoint, {method:"POST", cache:"no-store",
     referrerPolicy:"no-referrer", headers:{"Content-Type":"application/json","x-stage-code":access},
-    body:JSON.stringify({action,slug})});
+    body:JSON.stringify({action,slug,run})});
   if (!response.ok) throw new Error(response.status === 401 ? "Неверный код доступа" : "Результат недоступен");
   return response;
 }
@@ -43,21 +43,49 @@ form.addEventListener("submit", async event => {
   const submit = form.querySelector("button");
   submit.disabled = true;
   try {
-    const cards = await (await request("list")).json();
+    const {buyer,cards} = await (await request("list")).json();
     form.reset();
     form.hidden = true;
-    document.querySelector("h1").textContent = "Мастерская трендов";
+    document.querySelector("h1").textContent = "Мастерская трендов · " + buyer;
     status.textContent = "Вход выполнен";
     for (const card of cards) {
       const tile = document.createElement("article");
       const title = document.createElement("h2");
       title.textContent = card.title;
+      const state = document.createElement("p");
+      const start = document.createElement("button");
+      start.textContent = "Запустить тест";
       const button = document.createElement("button");
       button.textContent = "Скачать результат";
+      button.hidden = true;
+      let run;
+      function show(result) {
+        run = result.id;
+        start.hidden = result.status !== "new";
+        button.hidden = result.status !== "completed";
+        state.textContent = ({new:"Готово к запуску",reserved:"Ожидает тестового воркера",
+          submitting:"Тестовый воркер принял задачу",running:"В работе",completed:"Результат готов"})[result.status] ?? result.status;
+      }
+      async function refresh() {
+        show(await (await request("status", card.slug)).json());
+      }
+      start.addEventListener("click", async () => {
+        start.disabled = true;
+        try {
+          show(await (await request("start",card.slug)).json());
+        } catch (error) {
+          status.textContent = error.message;
+        } finally {
+          start.disabled = false;
+        }
+      });
+      const refreshButton = document.createElement("button");
+      refreshButton.textContent = "Обновить статус";
+      refreshButton.addEventListener("click", () => refresh().catch(error => {status.textContent = error.message;}));
       button.addEventListener("click", async () => {
         button.disabled = true;
         try {
-          const response = await request("download", card.slug);
+          const response = await request("download", card.slug, run);
           const name = response.headers.get("X-Result-Filename");
           if (!/^staging-beta-[a-z-]+\.(png|mp4)$/.test(name ?? "")) throw new Error("Неизвестный тип файла");
           const object = URL.createObjectURL(await response.blob());
@@ -75,8 +103,10 @@ form.addEventListener("submit", async event => {
           button.disabled = false;
         }
       });
-      tile.append(title, button);
+      start.hidden = true;
+      tile.append(title, state, start, refreshButton, button);
       catalog.append(tile);
+      refresh().catch(error => {status.textContent = error.message;});
     }
   } catch (error) {
     access = "";
