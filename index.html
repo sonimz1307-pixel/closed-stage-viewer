@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Закрытая тестовая витрина</title>
+<style>
+body { background:#171513; color:#f8eee5; font:16px system-ui,sans-serif; margin:0 }
+main { max-width:860px; padding:48px 24px; margin:auto }
+form, article { background:#241f1c; border:1px solid #514138; padding:18px; border-radius:12px }
+form { width:fit-content } input,button { font:inherit; padding:8px 12px; margin:6px }
+button { background:#ffb16e; color:#23150e; border:0; border-radius:6px; cursor:pointer }
+section { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px }
+h2 { font-size:1.15rem }
+</style>
+<main>
+<h1>Закрытая тестовая витрина</h1>
+<form><label>Код доступа <input name="access" type="password" maxlength="64" required></label>
+<button>Войти</button></form>
+<p role="status" aria-live="polite"></p>
+<section aria-label="Готовые результаты"></section>
+</main>
+<script type="module">
+const endpoint = "https://hdvxbqublximmgbmmybl.supabase.co/functions/v1/workshop-pages-closed";
+const form = document.querySelector("form");
+const status = document.querySelector("[role=status]");
+const catalog = document.querySelector("section");
+let access = "";
+
+async function request(action, slug) {
+  const response = await fetch(endpoint, {method:"POST", cache:"no-store",
+    referrerPolicy:"no-referrer", headers:{"Content-Type":"application/json","x-stage-code":access},
+    body:JSON.stringify({action,slug})});
+  if (!response.ok) throw new Error(response.status === 401 ? "Неверный код доступа" : "Результат недоступен");
+  return response;
+}
+
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  access = form.elements.access.value;
+  const submit = form.querySelector("button");
+  submit.disabled = true;
+  try {
+    const cards = await (await request("list")).json();
+    form.reset();
+    form.hidden = true;
+    document.querySelector("h1").textContent = "Мастерская трендов";
+    status.textContent = "Вход выполнен";
+    for (const card of cards) {
+      const tile = document.createElement("article");
+      const title = document.createElement("h2");
+      title.textContent = card.title;
+      const button = document.createElement("button");
+      button.textContent = "Скачать результат";
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+          const response = await request("download", card.slug);
+          const name = response.headers.get("X-Result-Filename");
+          if (!/^staging-beta-[a-z-]+\.(png|mp4)$/.test(name ?? "")) throw new Error("Неизвестный тип файла");
+          const object = URL.createObjectURL(await response.blob());
+          const link = document.createElement("a");
+          link.href = object;
+          link.download = name;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(object), 60_000);
+          status.textContent = "Файл получен: " + name;
+        } catch (error) {
+          status.textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+      tile.append(title, button);
+      catalog.append(tile);
+    }
+  } catch (error) {
+    access = "";
+    status.textContent = error.message;
+  } finally {
+    submit.disabled = false;
+  }
+});
+</script>
+</html>
+
