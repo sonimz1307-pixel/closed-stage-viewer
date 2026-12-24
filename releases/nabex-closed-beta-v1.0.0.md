@@ -48,3 +48,20 @@
 | Вертикальный ролик | `vertical-motion (17).mp4` | `vertical-motion (18).mp4` |
 
 Все имена имеют префикс `staging-beta-`. Фото интерьерной карточки для A сохранилось при повторной попытке. Рабочая витрина в браузерном прогоне не изменялась.
+
+## Браузерная проверка восстановленного маршрута
+
+На [отдельном staging-маршруте `trends-beta.html`](https://sonimz1307-pixel.github.io/closed-stage-viewer/qa/trends-beta.html) подтверждён цикл `200 → 404 → 200`. Страница вернулась к исходному HTML в коммите `0d30c7f10ab98822525c3308d5a5ba93ed040771` и использует отдельный staging-сервер выдачи.
+
+После восстановления оба покупателя вошли через Chrome и скачали по три PNG и три MP4. SHA‑256 всех 12 новых файлов из «Загрузок» совпал с эталонами.
+
+| Карточка | Файл A | Файл B |
+| --- | --- | --- |
+| Крупный план материала | `staging-beta-product-detail (19).png` | `staging-beta-product-detail (20).png` |
+| Товар на чистом фоне | `staging-beta-product-hero (25).png` | `staging-beta-product-hero (26).png` |
+| Товар в интерьерной сцене | `staging-beta-product-lifestyle (19).png` | `staging-beta-product-lifestyle (18).png` |
+| Студийное видео | `staging-beta-studio-light (30).mp4` | `staging-beta-studio-light (31).mp4` |
+| Предметный ролик | `staging-beta-tabletop-pan (18).mp4` | `staging-beta-tabletop-pan (19).mp4` |
+| Вертикальный ролик | `staging-beta-vertical-motion (19).mp4` | `staging-beta-vertical-motion (20).mp4` |
+
+Интерьерное фото A сохранено при повторной попытке. Рабочая витрина и её сервер выдачи не менялись. Расходов, генераций и выплат не было.
