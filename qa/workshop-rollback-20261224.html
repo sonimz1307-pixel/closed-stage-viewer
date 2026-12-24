@@ -64,11 +64,10 @@ form.addEventListener("submit", async event => {
       const state = document.createElement("p");
       state.setAttribute("role", "status");
       const start = document.createElement("button");
-      const ready = readyVideo === true && /^staging-beta-(studio-light|tabletop-pan|vertical-motion|product-(detail|hero|lifestyle))$/.test(card.slug);
-      const photo = card.slug.startsWith("staging-beta-product-");
-      start.textContent = ready ? (photo ? "Получить готовое фото" : "Получить готовое видео") : "Запустить тест";
+      const ready = readyVideo === true && /^staging-beta-(studio-light|tabletop-pan|vertical-motion)$/.test(card.slug);
+      start.textContent = ready ? "Получить готовое видео" : "Запустить тест";
       const button = document.createElement("button");
-      button.textContent = ready ? (photo ? "Скачать PNG" : "Скачать MP4") : "Скачать результат";
+      button.textContent = ready ? "Скачать MP4" : "Скачать результат";
       button.hidden = true;
       let run;
       let phase;
