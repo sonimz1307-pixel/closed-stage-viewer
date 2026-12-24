@@ -16,7 +16,7 @@ section { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr))
 h2 { font-size:1.15rem }
 </style>
 <main>
-<h1>Workspace · Мастерская трендов</h1><p>Тестовый провайдер выдаёт готовый MP4 без списаний.</p>
+<h1>Workspace · Мастерская трендов</h1><p>Тестовый провайдер выдаёт готовые PNG и MP4 без списаний.</p>
 <form><label>Код доступа <input id="access" type="password" maxlength="64" autocomplete="off" required></label>
 <button>Войти</button></form>
 <p role="status" aria-live="polite"></p>
@@ -57,7 +57,7 @@ form.addEventListener("submit", async event => {
     form.hidden = true;
     document.querySelector("h1").textContent = "Мастерская трендов · " + buyer;
     status.textContent = "Вход выполнен";
-    for (const card of cards.filter(c => c.slug === 'staging-beta-studio-light')) {
+    for (const card of cards) {
       const tile = document.createElement("article");
       const title = document.createElement("h2");
       title.textContent = card.title;
@@ -66,7 +66,7 @@ form.addEventListener("submit", async event => {
       const start = document.createElement("button");
       start.textContent = "Запустить тестовую задачу";
       const button = document.createElement("button");
-      button.textContent = "Скачать MP4";
+      button.textContent = card.slug.startsWith("staging-beta-product-") ? "Скачать PNG" : "Скачать MP4";
       button.hidden = true;
       let run;
       let phase;
