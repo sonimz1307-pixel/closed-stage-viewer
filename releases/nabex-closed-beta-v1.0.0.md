@@ -137,3 +137,18 @@
 A и B успешно скачали по шесть своих файлов. SHA‑256 всех 12 файлов совпал с контрольными копиями. Все 12 запросов с ID другого покупателя вернули `404`.
 
 Расписание тестового воркера оставалось остановленным. Рабочая витрина и её сервер выдачи не менялись.
+
+## Браузерная проверка после исправления ID
+
+После исправления проверки ID на [отдельном staging](https://sonimz1307-pixel.github.io/closed-stage-viewer/qa/workspace-restart-results.html) покупатели A и B вошли через Chrome и скачали результаты всех шести карточек. У каждого сохранились три PNG и три MP4. SHA‑256 всех 12 новых файлов из папки «Загрузки» совпал с контрольными копиями.
+
+| Карточка | Файл A | Файл B |
+| --- | --- | --- |
+| Крупный план материала | `staging-beta-product-detail (25).png` | `staging-beta-product-detail (26).png` |
+| Товар на чистом фоне | `staging-beta-product-hero (31).png` | `staging-beta-product-hero (32).png` |
+| Товар в интерьерной сцене | `staging-beta-product-lifestyle (24).png` | `staging-beta-product-lifestyle (25).png` |
+| Студийное видео | `staging-beta-studio-light (40).mp4` | `staging-beta-studio-light (41).mp4` |
+| Предметный ролик | `staging-beta-tabletop-pan (24).mp4` | `staging-beta-tabletop-pan (25).mp4` |
+| Вертикальный ролик | `staging-beta-vertical-motion (25).mp4` | `staging-beta-vertical-motion (26).mp4` |
+
+Через тот же staging API, который использует страница, проверили все 12 запросов на скачивание с ID чужого результата. Каждый вернул `404`. Рабочая витрина и её сервер выдачи не менялись.
