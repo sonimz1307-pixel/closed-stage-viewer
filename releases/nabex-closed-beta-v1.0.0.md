@@ -114,3 +114,18 @@
 Через staging API выполнили 24 повтора с прежними и новыми ключами. Все запросы вернули исходные ID, дубликатов нет. Скачали по три PNG и три MP4 для A и B. SHA‑256 всех 12 скачанных файлов совпал с эталонами.
 
 Расписание `workshop-worker-six-restart-rehearsal` остановлено. Новые тестовые запуски закрыты, все 12 завершённых задач сохранены. Рабочая витрина и её сервер выдачи не менялись.
+
+## Браузерная проверка после перезапуска воркера
+
+На [отдельной странице результатов staging](https://sonimz1307-pixel.github.io/closed-stage-viewer/qa/workspace-restart-results.html) проверена выдача тех же 12 задач, которые пережили перезапуск воркера. A и B вошли в Chrome и скачали результаты всех шести карточек, по три PNG и три MP4. SHA‑256 всех 12 новых файлов из папки «Загрузки» совпал с контрольными копиями.
+
+| Карточка | Файл A | Файл B |
+| --- | --- | --- |
+| Крупный план материала | `staging-beta-product-detail (23).png` | `staging-beta-product-detail (24).png` |
+| Товар на чистом фоне | `staging-beta-product-hero (29).png` | `staging-beta-product-hero (30).png` |
+| Товар в интерьерной сцене | `staging-beta-product-lifestyle (22).png` | `staging-beta-product-lifestyle (23).png` |
+| Студийное видео | `staging-beta-studio-light (38).mp4` | `staging-beta-studio-light (39).mp4` |
+| Предметный ролик | `staging-beta-tabletop-pan (22).mp4` | `staging-beta-tabletop-pan (23).mp4` |
+| Вертикальный ролик | `staging-beta-vertical-motion (23).mp4` | `staging-beta-vertical-motion (24).mp4` |
+
+Расписание `workshop-worker-six-restart-rehearsal` оставалось остановленным. В браузерном прогоне новые задачи не запускались. Рабочая витрина и её сервер выдачи не менялись.
