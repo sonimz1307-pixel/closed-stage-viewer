@@ -52,7 +52,7 @@ form.addEventListener("submit", async event => {
   const submit = form.querySelector("button");
   submit.disabled = true;
   try {
-    const {buyer,cards} = await (await request("list")).json();
+    const {buyer,cards,readyVideo} = await (await request("list")).json();
     form.reset();
     form.hidden = true;
     document.querySelector("h1").textContent = "Мастерская трендов · " + buyer;
@@ -64,12 +64,14 @@ form.addEventListener("submit", async event => {
       const state = document.createElement("p");
       state.setAttribute("role", "status");
       const start = document.createElement("button");
-      start.textContent = "Запустить тест";
+      const ready = readyVideo === true && card.slug === "staging-beta-studio-light";
+      start.textContent = ready ? "Получить готовое видео" : "Запустить тест";
       const button = document.createElement("button");
-      button.textContent = "Скачать результат";
+      button.textContent = ready ? "Скачать MP4" : "Скачать результат";
       button.hidden = true;
       let run;
       let phase;
+      let received = false;
       let pollTimer;
       let refreshing = false;
       function scheduleRefresh() {
@@ -79,8 +81,8 @@ form.addEventListener("submit", async event => {
       function show(result) {
         run = result.id;
         phase = result.status;
-        start.hidden = phase !== "new";
-        button.hidden = phase !== "completed";
+        start.hidden = ready ? phase !== "completed" || received : readyVideo === true || phase !== "new";
+        button.hidden = phase !== "completed" || (ready && !received);
         const label = Object.hasOwn(stateLabels, phase) ? stateLabels[phase] : "Статус недоступен";
         if (state.textContent !== label) state.textContent = label;
         scheduleRefresh();
@@ -103,7 +105,9 @@ form.addEventListener("submit", async event => {
         start.disabled = true;
         refreshButton.disabled = true;
         try {
-          show(await (await request("start",card.slug)).json());
+          const result = await (await request(ready ? "ready" : "start",card.slug)).json();
+          received = ready && result.status === "completed";
+          show(result);
         } catch (error) {
           status.textContent = error.message;
         } finally {
