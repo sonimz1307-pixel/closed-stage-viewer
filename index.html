@@ -39,6 +39,7 @@ const stateLabels = {
 let access = "";
 
 async function request(action, slug, run) {
+  if (!["list", "status", "ready", "download"].includes(action)) throw new Error("Доступны только готовые файлы");
   const response = await fetch(endpoint, {method:"POST", cache:"no-store",
     referrerPolicy:"no-referrer", headers:{"Content-Type":"application/json","x-stage-code":access},
     body:JSON.stringify({action,slug,run})});
@@ -53,22 +54,23 @@ form.addEventListener("submit", async event => {
   submit.disabled = true;
   try {
     const {buyer,cards,readyVideo} = await (await request("list")).json();
+    if (readyVideo !== true) throw new Error("Доступны только готовые файлы");
     form.reset();
     form.hidden = true;
     document.querySelector("h1").textContent = "Мастерская трендов · " + buyer;
     status.textContent = "Вход выполнен";
     for (const card of cards) {
+      if (!/^staging-beta-(studio-light|tabletop-pan|vertical-motion|product-(detail|hero|lifestyle))$/.test(card.slug)) continue;
       const tile = document.createElement("article");
       const title = document.createElement("h2");
       title.textContent = card.title;
       const state = document.createElement("p");
       state.setAttribute("role", "status");
       const start = document.createElement("button");
-      const ready = readyVideo === true && /^staging-beta-(studio-light|tabletop-pan|vertical-motion|product-(detail|hero|lifestyle))$/.test(card.slug);
       const photo = card.slug.startsWith("staging-beta-product-");
-      start.textContent = ready ? (photo ? "Получить готовое фото" : "Получить готовое видео") : "Запустить тест";
+      start.textContent = photo ? "Получить готовое фото" : "Получить готовое видео";
       const button = document.createElement("button");
-      button.textContent = ready ? (photo ? "Скачать PNG" : "Скачать MP4") : "Скачать результат";
+      button.textContent = photo ? "Скачать PNG" : "Скачать MP4";
       button.hidden = true;
       let run;
       let phase;
@@ -82,8 +84,8 @@ form.addEventListener("submit", async event => {
       function show(result) {
         run = result.id;
         phase = result.status;
-        start.hidden = ready ? phase !== "completed" || received : readyVideo === true || phase !== "new";
-        button.hidden = phase !== "completed" || (ready && !received);
+        start.hidden = phase !== "completed" || received;
+        button.hidden = phase !== "completed" || !received;
         const label = Object.hasOwn(stateLabels, phase) ? stateLabels[phase] : "Статус недоступен";
         if (state.textContent !== label) state.textContent = label;
         scheduleRefresh();
@@ -106,8 +108,8 @@ form.addEventListener("submit", async event => {
         start.disabled = true;
         refreshButton.disabled = true;
         try {
-          const result = await (await request(ready ? "ready" : "start",card.slug)).json();
-          received = ready && result.status === "completed";
+          const result = await (await request("ready", card.slug)).json();
+          received = result.status === "completed";
           show(result);
         } catch (error) {
           status.textContent = error.message;
