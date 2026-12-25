@@ -17,14 +17,28 @@ h2 { font-size:1.15rem }
 </style>
 <main>
 <h1>Закрытая тестовая витрина</h1>
-<form><label>Код доступа <input id="access" type="password" maxlength="64" autocomplete="off" required></label>
+<form id="code-login"><label>Код доступа <input id="access" type="password" maxlength="64" autocomplete="off" required></label>
 <button>Войти</button></form>
+<details id="pilot-login">
+<summary>Войти по email</summary>
+<form id="account-login">
+<label>Email <input name="email" type="email" autocomplete="username" required></label>
+<label>Пароль <input name="password" type="password" autocomplete="current-password" required></label>
+<button>Войти в аккаунт</button>
+</form>
+</details>
 <p role="status" aria-live="polite"></p>
 <section aria-label="Готовые результаты"></section>
 </main>
 <script type="module">
-const endpoint = "https://hdvxbqublximmgbmmybl.supabase.co/functions/v1/workshop-pages-buyers-qa";
-const form = document.querySelector("form");
+const codeEndpoint = "https://hdvxbqublximmgbmmybl.supabase.co/functions/v1/workshop-pages-buyers-qa";
+const jwtEndpoint = "https://hdvxbqublximmgbmmybl.supabase.co/functions/v1/workshop-live-ready-pilot";
+let useJwt = false;
+const codeForm = document.querySelector("#code-login");
+const accountForm = document.querySelector("#account-login");
+const accountPanel = document.querySelector("#pilot-login");
+const authEndpoint = "https://hdvxbqublximmgbmmybl.supabase.co/auth/v1/token?grant_type=password";
+const publishableKey = "sb_publishable_PYrB-s0pz1VQm0UMP9Z3Bg_Zk6BVP3k";
 const status = document.querySelector("[role=status]");
 const catalog = document.querySelector("section");
 const activeStates = new Set(["reserved","queued","submitting","running"]);
@@ -40,23 +54,30 @@ let access = "";
 
 async function request(action, slug, run) {
   if (!["list", "status", "ready", "download"].includes(action)) throw new Error("Доступны только готовые файлы");
-  const response = await fetch(endpoint, {method:"POST", cache:"no-store",
-    referrerPolicy:"no-referrer", headers:{"Content-Type":"application/json","x-stage-code":access},
+  const headers = useJwt
+    ? {"Content-Type":"application/json",apikey:publishableKey,Authorization:"Bearer "+access}
+    : {"Content-Type":"application/json","x-stage-code":access};
+  const response = await fetch(useJwt ? jwtEndpoint : codeEndpoint, {method:"POST", cache:"no-store",
+    referrerPolicy:"no-referrer", headers,
     body:JSON.stringify({action,slug,run})});
   if (!response.ok) throw new Error(response.status === 401 ? "Неверный код доступа" : "Результат недоступен");
   return response;
 }
 
-form.addEventListener("submit", async event => {
+async function submitLogin(event, getCredential) {
   event.preventDefault();
-  access = form.querySelector("#access").value;
-  const submit = form.querySelector("button");
-  submit.disabled = true;
+  if (codeForm.hidden || codeForm.querySelector("button").disabled) return;
+  const buttons = [codeForm, accountForm].map(form => form.querySelector("button"));
+  buttons.forEach(button => { button.disabled = true; });
   try {
+    useJwt = event.currentTarget === accountForm;
+    access = await getCredential();
     const {buyer,cards,readyVideo} = await (await request("list")).json();
     if (readyVideo !== true) throw new Error("Доступны только готовые файлы");
-    form.reset();
-    form.hidden = true;
+    codeForm.reset();
+    accountForm.reset();
+    codeForm.hidden = true;
+    accountPanel.hidden = true;
     document.querySelector("h1").textContent = "Мастерская трендов · " + buyer;
     status.textContent = "Вход выполнен";
     for (const card of cards) {
@@ -151,8 +172,24 @@ form.addEventListener("submit", async event => {
     access = "";
     status.textContent = error.message;
   } finally {
-    submit.disabled = false;
+    accountForm.elements.password.value = "";
+    buttons.forEach(button => { button.disabled = false; });
   }
-});
+}
+
+codeForm.addEventListener("submit", event => submitLogin(event, () => codeForm.querySelector("#access").value));
+accountForm.addEventListener("submit", event => submitLogin(event, async () => {
+  const email = accountForm.elements.email.value;
+  const password = accountForm.elements.password.value;
+  const response = await fetch(authEndpoint, {
+    method: "POST", cache: "no-store", referrerPolicy: "no-referrer",
+    headers: { apikey: publishableKey, "Content-Type": "application/json" },
+    body: JSON.stringify({email, password}),
+  });
+  if (!response.ok) throw new Error("Не удалось войти по email и паролю");
+  const { access_token: token } = await response.json();
+  if (typeof token !== "string" || !token) throw new Error("Сессия не получена");
+  return token;
+}));
 </script>
 </html>
